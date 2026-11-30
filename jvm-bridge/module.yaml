@@ -1,0 +1,5 @@
+product: jvm/app
+
+dependencies:
+  - ../core
+  - org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0

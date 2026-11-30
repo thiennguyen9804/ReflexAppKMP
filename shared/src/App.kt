@@ -1,51 +1,71 @@
 package org.example.reflexarchkmp
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.safeContentPadding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import org.jetbrains.compose.reload.DevelopmentEntryPoint
-import org.jetbrains.compose.resources.painterResource
-
-import org.example.reflexarchkmp.resources.Res
-import org.example.reflexarchkmp.resources.compose_multiplatform
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import org.example.reflexarchkmp.core.navigation.AppNavigator
+import org.example.reflexarchkmp.core.repository.InMemoryNoteRepository
+import org.example.reflexarchkmp.ui.NoteDetailScreen
+import org.example.reflexarchkmp.ui.NoteDetailUiState
+import org.example.reflexarchkmp.ui.NotesListScreen
+import org.example.reflexarchkmp.ui.NotesListUiState
 
 @Composable
-@Preview
-@DevelopmentEntryPoint
-fun App() {
+fun App(
+    onRegisterBackHandler: ((() -> Unit)?) -> Unit = {},
+) {
+    val navigator = remember { AppNavigator(InMemoryNoteRepository()) }
+    var version by remember { mutableIntStateOf(0) }
+
+    val focused = remember(version) { navigator.introspect() }
+    val isDetail = focused.name == "NoteDetail"
+
+    // Map JsonObject state to typed UI state — mapping lives here, never inside screens
+    val listState = remember(version) { NotesListUiState.from(focused.state) }
+    val detailState = remember(version) { NoteDetailUiState.from(focused.state) }
+
+    fun dispatch(action: String, payload: JsonObject? = null) {
+        if (navigator.dispatch(action, payload)) {
+            version++
+        }
+    }
+
+    LaunchedEffect(isDetail) {
+        onRegisterBackHandler(if (isDetail) { { dispatch("goBack") } } else null)
+    }
+
     MaterialTheme {
-        var showContent by remember { mutableStateOf(false) }
-        Column(
-            modifier = Modifier
-                .background(MaterialTheme.colorScheme.primaryContainer)
-                .safeContentPadding()
-                .fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Button(onClick = { showContent = !showContent }) {
-                Text("Click me!")
-            }
-            AnimatedVisibility(showContent) {
-                val greeting = remember { Greeting().greet() }
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Image(painterResource(Res.drawable.compose_multiplatform), null)
-                    Text("Compose: $greeting")
-                }
-            }
+        if (isDetail) {
+            NoteDetailScreen(
+                state = detailState,
+                onUpdateTitle = { title ->
+                    dispatch("UpdateTitle", buildJsonObject { put("title", title) })
+                },
+                onUpdateBody = { body ->
+                    dispatch("UpdateBody", buildJsonObject { put("body", body) })
+                },
+                onSave = { dispatch("Save") },
+                onDelete = { dispatch("Delete") },
+                onBack = { dispatch("goBack") },
+            )
+        } else {
+            NotesListScreen(
+                state = listState,
+                onCreateNote = { dispatch("CreateNote") },
+                onOpenNote = { id ->
+                    dispatch("OpenNote", buildJsonObject { put("noteId", id) })
+                },
+                onDeleteNote = { id ->
+                    dispatch("DeleteNote", buildJsonObject { put("noteId", id) })
+                },
+            )
         }
     }
 }

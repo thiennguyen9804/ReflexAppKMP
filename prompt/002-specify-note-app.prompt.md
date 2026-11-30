@@ -1,0 +1,1 @@
+I want a note taking app with 2 screens, one for note list and the other for note editing.

@@ -1,0 +1,8 @@
+package org.example.reflexarchkmp.core.model
+
+data class Note(
+    val id: String,
+    val title: String,
+    val body: String,
+    val updatedAt: Long,
+)
