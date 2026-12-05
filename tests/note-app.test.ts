@@ -1,6 +1,5 @@
-import { describe, it, beforeEach, afterEach } from "node:test";
+import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
-import * as path from "node:path";
 import { ReflexBridge } from "./reflex-cli.ts";
 
 // Enforce zero-network guard during behavioral tests
@@ -14,14 +13,22 @@ const BRIDGE_ARGS =
     ? ["/c", "kotlin.bat", "run", "-m", "jvm-bridge"]
     : ["run", "-m", "jvm-bridge"];
 
-describe("Note-Taking App (2-Screen) Grey-Box Behavioral Tests", () => {
+describe("Note-Taking App (2-Screen) Grey-Box Integration Test", () => {
   let bridge: ReflexBridge;
+  let testsStart = 0;
 
-  beforeEach(() => {
+  before(async () => {
+    const launchStart = performance.now();
     bridge = new ReflexBridge(BRIDGE_CMD, BRIDGE_ARGS);
+    await bridge.ls(); // Wait for CLI/JVM startup before timing tests
+    const launchMs = (performance.now() - launchStart).toFixed(1);
+    console.log(`[Timing] CLI launch & ready: ${launchMs}ms`);
+    testsStart = performance.now();
   });
 
-  afterEach(() => {
+  after(() => {
+    const testsMs = (performance.now() - testsStart).toFixed(1);
+    console.log(`[Timing] Total test execution: ${testsMs}ms`);
     bridge.close();
   });
 
@@ -53,7 +60,7 @@ describe("Note-Taking App (2-Screen) Grey-Box Behavioral Tests", () => {
     assert.equal(notes[0].preview, "Milk, Eggs, Bread");
   });
 
-  it("Edge Case: defaults empty title to 'Untitled' when body is non-empty, and blocks saving completely empty note", async () => {
+  it("Edge Case: blocks saving completely empty note, and defaults empty title to 'Untitled' when body is non-empty", async () => {
     await bridge.do("CreateNote");
 
     // Attempt to save completely empty note
@@ -66,7 +73,7 @@ describe("Note-Taking App (2-Screen) Grey-Box Behavioral Tests", () => {
     node = await bridge.do("Save");
     assert.equal(node.name, "NotesList");
     const notes = node.state.notes as Array<Record<string, unknown>>;
-    assert.equal(notes.length, 1);
+    assert.equal(notes.length, 2);
     assert.equal(notes[0].title, "Untitled");
   });
 
@@ -75,32 +82,31 @@ describe("Note-Taking App (2-Screen) Grey-Box Behavioral Tests", () => {
     await bridge.do("UpdateTitle", { title: "Draft" });
     const node = await bridge.do("goBack");
     assert.equal(node.name, "NotesList");
-    assert.equal(node.state.isEmpty, true);
+    assert.equal(node.state.isEmpty, false);
+    const notes = node.state.notes as Array<Record<string, unknown>>;
+    assert.equal(notes.length, 2);
   });
 
-  it("US3 & US1: deletes a note from NoteDetail and from NotesList", async () => {
-    // Create note 1
-    await bridge.do("CreateNote");
-    await bridge.do("UpdateTitle", { title: "Note 1" });
-    let list = await bridge.do("Save");
-    const note1Id = (list.state.notes as Array<Record<string, unknown>>)[0].id as string;
+  it("US3 & US1: deletes notes from NoteDetail and from NotesList", async () => {
+    let list = await bridge.ls();
+    let notes = list.state.notes as Array<Record<string, unknown>>;
+    const untitledId = notes[0].id as string;
 
-    // Open note 1 and delete from NoteDetail
-    let detail = await bridge.do("OpenNote", { noteId: note1Id });
+    // Open newest note ("Untitled") and delete from NoteDetail
+    const detail = await bridge.do("OpenNote", { noteId: untitledId });
     assert.equal(detail.name, "NoteDetail");
-    assert.equal(detail.state.title, "Note 1");
+    assert.equal(detail.state.title, "Untitled");
 
     list = await bridge.do("Delete");
     assert.equal(list.name, "NotesList");
-    assert.equal(list.state.isEmpty, true);
+    notes = list.state.notes as Array<Record<string, unknown>>;
+    assert.equal(notes.length, 1);
+    assert.equal(notes[0].title, "Groceries");
 
-    // Create note 2 and delete from NotesList
-    await bridge.do("CreateNote");
-    await bridge.do("UpdateTitle", { title: "Note 2" });
-    list = await bridge.do("Save");
-    const note2Id = (list.state.notes as Array<Record<string, unknown>>)[0].id as string;
-
-    list = await bridge.do("DeleteNote", { noteId: note2Id });
+    // Delete remaining note ("Groceries") from NotesList
+    const groceriesId = notes[0].id as string;
+    list = await bridge.do("DeleteNote", { noteId: groceriesId });
     assert.equal(list.state.isEmpty, true);
+    assert.deepEqual(list.state.notes, []);
   });
 });

@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reflex Note-Taking App — Cross-Framework Implementation Guide</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #162032;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --green: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --code-bg: #0b1120;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.65;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      min-height: 100vh;
+    }
+
+    aside {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--surface-alt);
+      border-right: 1px solid var(--border);
+      padding: 24px 18px;
+    }
+
+    aside h2 {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin: 0 0 12px;
+    }
+
+    aside nav a {
+      display: block;
+      color: var(--text);
+      text-decoration: none;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      margin-bottom: 4px;
+    }
+
+    aside nav a:hover {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    main {
+      max-width: 960px;
+      padding: 40px 48px 80px;
+    }
+
+    h1 {
+      font-size: 2rem;
+      margin: 0 0 8px;
+      line-height: 1.2;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 1.05rem;
+      margin-bottom: 28px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      margin-right: 6px;
+    }
+
+    section {
+      margin-top: 40px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+    }
+
+    h2 {
+      font-size: 1.4rem;
+      margin: 0 0 14px;
+      color: #f8fafc;
+    }
+
+    h3 {
+      font-size: 1.08rem;
+      margin: 22px 0 10px;
+      color: var(--accent);
+    }
+
+    p, li { color: var(--text); }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin: 16px 0;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+
+    .card strong {
+      display: block;
+      color: #f8fafc;
+      margin-bottom: 6px;
+    }
+
+    .callout {
+      background: var(--surface);
+      border-left: 4px solid var(--accent);
+      padding: 14px 18px;
+      border-radius: 0 8px 8px 0;
+      margin: 16px 0;
+    }
+
+    .callout.warn {
+      border-left-color: var(--amber);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0 20px;
+      background: var(--surface);
+      border-radius: 8px;
+      overflow: hidden;
+      font-size: 0.92rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface-alt);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      background: var(--code-bg);
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: #bae6fd;
+    }
+
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      line-height: 1.5;
+      color: #e2e8f0;
+    }
+
+    .flow-diagram {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      white-space: pre;
+      overflow-x: auto;
+      color: #cbd5e1;
+    }
+
+    .test-item {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+
+    .test-check {
+      color: var(--green);
+      font-weight: 700;
+      font-family: var(--font-mono);
+    }
+
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+      aside { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+      main { padding: 24px 20px 60px; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <h2>Contents</h2>
+    <nav>
+      <a href="#overview">1. Overview &amp; Philosophy</a>
+      <a href="#architecture">2. Reflex Architecture</a>
+      <a href="#domain">3. Domain &amp; Fixtures</a>
+      <a href="#screens">4. Screens &amp; Business Rules</a>
+      <a href="#protocol">5. NDJSON Bridge Protocol</a>
+      <a href="#testing">6. Running the Shared Tests</a>
+      <a href="#ui-rules">7. UI Layer Guidelines</a>
+    </nav>
+  </aside>
+
+  <main>
+    <div>
+      <span class="badge">Reflex Architecture</span>
+      <span class="badge">Framework-Agnostic</span>
+      <span class="badge">Grey-Box Tested</span>
+    </div>
+    <h1>Reflex Note-Taking App — Cross-Framework Context</h1>
+    <p class="subtitle">
+      Human-readable reference explaining how to re-implement the 2-screen Note-Taking app in any framework
+      (React, Flutter, SwiftUI, Rust, Python, Go) and verify it with the exact same
+      <code>tests/note-app.test.ts</code> suite.
+    </p>
+
+    <section id="overview">
+      <h2>1. Overview &amp; Philosophy: "Share the Test, Not the Code"</h2>
+      <p>
+        Instead of testing apps through slow emulators or fragile UI pixel scraping, the <strong>Reflex Architecture</strong>
+        separates all state, navigation, and business logic into a <strong>headless Core</strong> that exposes a uniform
+        JSON Introspection Contract. Any framework can implement the Core + a tiny <code>stdin</code>/<code>stdout</code>
+        NDJSON bridge, and run the exact same TypeScript behavioral tests.
+      </p>
+      <div class="card-grid">
+        <div class="card">
+          <strong>1. Headless Core</strong>
+          Zero UI imports. Compiles and runs in a plain CLI/runtime process.
+        </div>
+        <div class="card">
+          <strong>2. Elm-Style ViewModels</strong>
+          Immutable <code>State</code>, public <code>Action</code>s, and a pure <code>update(state, msg)</code> reducer.
+        </div>
+        <div class="card">
+          <strong>3. Introspection Tree</strong>
+          Every Navigator &amp; ViewModel exposes <code>{ name, state, actions }</code> with no hidden guards.
+        </div>
+        <div class="card">
+          <strong>4. Universal TS CLI</strong>
+          <code>tests/reflex-cli.ts</code> drives any app over NDJSON using <code>ls</code> and <code>do</code>.
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture">
+      <h2>2. Unidirectional Data Flow &amp; Tree Resolution</h2>
+      <div class="flow-diagram">[UI / Test CLI] ──(Action + Payload)──▶ AppNavigator.dispatch()
+                                               │
+                                  resolves deepest focused node
+                                  (or handles container "goBack")
+                                               ▼
+                                    ViewModel.send(action)
+                                               │
+                                               ▼
+                                 update(state, message) [pure]
+                                               │
+[UI / Typed State] ◀──(introspect)── [New Immutable State]</div>
+      <div class="callout">
+        <strong>Critical Rule — No Logic in Introspection Nodes:</strong> Never hide or disable actions in
+        <code>introspect()</code> using <code>if/else</code>. Always expose all screen actions and let the ViewModel
+        reducer decide whether to transition, ignore, or set <code>errorMessage</code>.
+      </div>
+    </section>
+
+    <section id="domain">
+      <h2>3. Domain Model &amp; Deterministic Fixtures</h2>
+      <table>
+        <thead>
+          <tr><th>Component</th><th>Contract &amp; Deterministic Behavior</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>Note</code></td>
+            <td><code>id: string</code>, <code>title: string</code>, <code>body: string</code>, <code>updatedAt: number</code> (epoch ms).</td>
+          </tr>
+          <tr>
+            <td><code>FakeClock</code></td>
+            <td>Starts at <code>1_700_000_000_000</code>. Each <code>now()</code> call increments by <code>1_000</code> and returns it.</td>
+          </tr>
+          <tr>
+            <td><code>InMemoryNoteRepository</code></td>
+            <td>
+              <ul>
+                <li><code>getAll()</code>: sorted by <code>updatedAt</code> <strong>descending</strong>.</li>
+                <li><code>create(title, body)</code>: assigns <code>"note-1"</code>, <code>"note-2"</code>, ..., sets <code>updatedAt = clock.now()</code>.</li>
+                <li><code>save(note)</code>: updates <code>updatedAt = clock.now()</code> and overwrites by <code>id</code>.</li>
+                <li><code>delete(id)</code>: removes note and returns <code>true</code> if it existed, else <code>false</code>.</li>
+              </ul>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="screens">
+      <h2>4. Screens, State Schemas &amp; Business Rules</h2>
+
+      <h3>Screen 1: <code>NotesList</code></h3>
+      <table>
+        <thead>
+          <tr><th>Property / Action</th><th>Type / Schema</th><th>Behavior</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>state.notes</code></td>
+            <td><code>Array&lt;{ id, title, preview, updatedAt }&gt;</code></td>
+            <td><code>preview</code> is the first 80 characters of <code>note.body</code>.</td>
+          </tr>
+          <tr>
+            <td><code>state.isEmpty</code></td>
+            <td><code>boolean</code></td>
+            <td><code>true</code> when <code>notes.length === 0</code>.</td>
+          </tr>
+          <tr>
+            <td><code>state.errorMessage</code></td>
+            <td><code>string | null</code></td>
+            <td>Initially <code>null</code>; set to <code>"Note not found: &lt;id&gt;"</code> on invalid ID.</td>
+          </tr>
+          <tr>
+            <td><code>CreateNote</code></td>
+            <td><code>schema: null</code></td>
+            <td>Pushes <code>NoteDetail</code> with <code>noteId = null</code>.</td>
+          </tr>
+          <tr>
+            <td><code>OpenNote</code></td>
+            <td><code>{ "noteId": "string" }</code></td>
+            <td>Opens <code>NoteDetail(noteId)</code> if found; otherwise sets <code>errorMessage</code>.</td>
+          </tr>
+          <tr>
+            <td><code>DeleteNote</code></td>
+            <td><code>{ "noteId": "string" }</code></td>
+            <td>Deletes note and refreshes list; sets <code>errorMessage</code> if not found.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Screen 2: <code>NoteDetail</code></h3>
+      <table>
+        <thead>
+          <tr><th>Property / Action</th><th>Type / Schema</th><th>Behavior</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>state.noteId</code></td>
+            <td><code>string | null</code></td>
+            <td><code>null</code> for a new note; existing note ID when editing.</td>
+          </tr>
+          <tr>
+            <td><code>state.title</code> / <code>state.body</code></td>
+            <td><code>string</code></td>
+            <td>Editable note fields (empty string for new note).</td>
+          </tr>
+          <tr>
+            <td><code>state.hasUnsavedChanges</code></td>
+            <td><code>boolean</code></td>
+            <td><code>false</code> initially; becomes <code>true</code> on <code>UpdateTitle</code> or <code>UpdateBody</code>.</td>
+          </tr>
+          <tr>
+            <td><code>state.isNewNote</code></td>
+            <td><code>boolean</code></td>
+            <td><code>true</code> when <code>noteId == null</code>, <code>false</code> when editing an existing note.</td>
+          </tr>
+          <tr>
+            <td><code>state.errorMessage</code></td>
+            <td><code>string | null</code></td>
+            <td>Cleared on edit; set to <code>"Cannot save an empty note."</code> if saving empty note.</td>
+          </tr>
+          <tr>
+            <td><code>UpdateTitle</code> / <code>UpdateBody</code></td>
+            <td><code>{ "title": "string" }</code> / <code>{ "body": "string" }</code></td>
+            <td>Updates field, sets <code>hasUnsavedChanges = true</code>, clears <code>errorMessage</code>.</td>
+          </tr>
+          <tr>
+            <td><code>Save</code></td>
+            <td><code>schema: null</code></td>
+            <td>
+              If both trimmed <code>title</code> and trimmed <code>body</code> are empty → stay on <code>NoteDetail</code>
+              with <code>errorMessage = "Cannot save an empty note."</code>.<br />
+              If trimmed <code>title</code> is empty and <code>body</code> is non-empty → save title as <code>"Untitled"</code>.<br />
+              Otherwise save and pop back to <code>NotesList</code>.
+            </td>
+          </tr>
+          <tr>
+            <td><code>Delete</code></td>
+            <td><code>schema: null</code></td>
+            <td>Deletes note if <code>noteId != null</code> and pops back to <code>NotesList</code>.</td>
+          </tr>
+          <tr>
+            <td><code>goBack</code></td>
+            <td><code>schema: null</code> (from <code>AppNavigator</code>)</td>
+            <td>Pops <code>NoteDetail</code>, discards unsaved changes, and refreshes <code>NotesList</code>.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="protocol">
+      <h2>5. Headless NDJSON Bridge Protocol (<code>stdin</code> / <code>stdout</code>)</h2>
+      <p>
+        Your target framework needs a minimal CLI entrypoint that reads one JSON line at a time from <code>stdin</code>
+        and writes one JSON response line to <code>stdout</code> (flushing after every line).
+      </p>
+      <h3>Requests (Test Runner → App)</h3>
+<pre>{"cmd":"ls"}
+{"cmd":"do","action":"UpdateTitle","payload":{"title":"Groceries"}}</pre>
+
+      <h3>Responses (App → Test Runner)</h3>
+<pre>{"status":"ok","focusedNode":{"name":"NotesList","state":{"notes":[],"isEmpty":true,"errorMessage":null},"actions":[{"name":"CreateNote","schema":null},{"name":"OpenNote","schema":{"noteId":"string"}},{"name":"DeleteNote","schema":{"noteId":"string"}}]}}
+
+{"status":"error","error":"Unknown or invalid action 'Foo'"}</pre>
+    </section>
+
+    <section id="testing">
+      <h2>6. Running the Exact Same Test Script (<code>tests/note-app.test.ts</code>)</h2>
+      <p>
+        In <code>tests/note-app.test.ts</code>, update only <code>BRIDGE_CMD</code> and <code>BRIDGE_ARGS</code>
+        to launch your new framework's headless bridge binary/script:
+      </p>
+<pre>// Node / TypeScript
+const BRIDGE_CMD = "node";
+const BRIDGE_ARGS = ["dist/bridge.js"];
+
+// Python
+const BRIDGE_CMD = "python";
+const BRIDGE_ARGS = ["bridge/main.py"];
+
+// Dart / Flutter headless core
+const BRIDGE_CMD = "dart";
+const BRIDGE_ARGS = ["run", "bin/bridge.dart"];
+
+// Go / Rust compiled binary
+const BRIDGE_CMD = "./target/release/note-bridge";
+const BRIDGE_ARGS = [];</pre>
+
+      <p>Then run: <code>node tests/note-app.test.ts</code> (with the zero-network <code>fetch</code> guard active).</p>
+
+      <h3>5 Sequential Integration Test Steps (Single CLI Session)</h3>
+      <div class="test-item"><span class="test-check">✓</span><div><strong>US1:</strong> Launches on empty <code>NotesList</code> (<code>isEmpty: true</code>, <code>notes: []</code>).</div></div>
+      <div class="test-item"><span class="test-check">✓</span><div><strong>US2:</strong> Creates, edits title/body, saves <code>"Groceries"</code>, and returns to <code>NotesList</code> (1 note).</div></div>
+      <div class="test-item"><span class="test-check">✓</span><div><strong>Edge Case:</strong> Blocks saving a completely empty note (shows <code>errorMessage</code>) and defaults empty title to <code>"Untitled"</code> when body is non-empty (2 notes).</div></div>
+      <div class="test-item"><span class="test-check">✓</span><div><strong>US2:</strong> <code>goBack</code> discards unsaved <code>"Draft"</code> and returns to <code>NotesList</code> (still 2 notes).</div></div>
+      <div class="test-item"><span class="test-check">✓</span><div><strong>US3 &amp; US1:</strong> Deletes <code>"Untitled"</code> from <code>NoteDetail</code> (<code>Delete</code>, 1 note left) and deletes <code>"Groceries"</code> from <code>NotesList</code> (<code>DeleteNote</code>, back to <code>isEmpty: true</code>).</div></div>
+    </section>
+
+    <section id="ui-rules">
+      <h2>7. UI Layer Guidelines</h2>
+      <div class="callout warn">
+        <strong>Keep Screens Typed &amp; Dumb:</strong> Screen components in React, Flutter, SwiftUI, or Compose should
+        accept strongly-typed UI state objects (e.g., <code>NotesListUiState</code>, <code>NoteDetailUiState</code>),
+        never raw JSON maps. Perform the <code>JsonObject</code> → typed UI state mapping once at the root <code>App</code>
+        wiring layer.
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

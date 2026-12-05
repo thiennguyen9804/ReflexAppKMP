@@ -19,8 +19,7 @@ fun main() {
 
         val response = try {
             val request = BridgeCodec.json.parseToJsonElement(trimmed).jsonObject
-            val cmd = request["cmd"]?.jsonPrimitive?.content
-            when (cmd) {
+            when (val cmd = request["cmd"]?.jsonPrimitive?.content) {
                 "ls" -> BridgeCodec.ok(navigator.introspect())
                 "do" -> {
                     val action = request["action"]?.jsonPrimitive?.content
