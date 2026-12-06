@@ -78,10 +78,10 @@ class NotesListViewModel(
             is NotesListAction.DeleteNote -> {
                 try {
                     val deleted = repository.delete(action.noteId)
-                    if (deleted) {
-                        state = update(state, NotesListMessage.NotesLoaded(repository.getAll()))
+                    state = if (deleted) {
+                        update(state, NotesListMessage.NotesLoaded(repository.getAll()))
                     } else {
-                        state = update(state, NotesListMessage.Error("Note not found: ${action.noteId}"))
+                        update(state, NotesListMessage.Error("Note not found: ${action.noteId}"))
                     }
                 } catch (exception: NoteStorageException) {
                     showStorageError(exception)

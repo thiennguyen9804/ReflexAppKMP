@@ -1,6 +1,6 @@
 # Reflex Note-Taking App — Cross-Framework AI Implementation & Test Context
 
-> **Purpose:** This document gives an AI coding agent everything needed to re-implement the 2-screen Note-Taking application in **any target language or UI framework** (e.g., React/TypeScript, Flutter/Dart, Swift/SwiftUI, Rust, Python, Go) using the **Reflex Architecture**, and verify behavioral parity using the **exact same TypeScript grey-box test suite** (`tests/note-app.test.ts` + `tests/reflex-cli.ts`).
+> **Purpose:** This document gives an AI coding agent everything needed to re-implement the 2-screen Note-Taking application in **any target language or UI framework** (e.g., React/TypeScript, Flutter/Dart, Swift/SwiftUI, Rust, Python, Go) using the **Reflex Architecture**, and verify behavioral parity using the canonical workspace-root TypeScript suite ([`tests/note-app.test.ts`](../../tests/note-app.test.ts) and [`tests/reflex-cli.ts`](../../tests/reflex-cli.ts)).
 
 ---
 
@@ -140,7 +140,7 @@ Implement a lightweight CLI entrypoint in the target runtime that:
 2. Reads `stdin` line-by-line (skipping blank lines) until EOF.
 3. Parses each line as JSON and writes **exactly one** compact JSON line to `stdout`, followed by a newline and `flush()`.
 
-### Request Schema (`tests/reflex-cli.ts` -> App)
+### Request Schema (`../../tests/reflex-cli.ts` -> App)
 - Inspect current screen:
   ```json
   {"cmd":"ls"}
@@ -151,7 +151,7 @@ Implement a lightweight CLI entrypoint in the target runtime that:
   ```
   (`payload` is optional / omitted when action takes no arguments.)
 
-### Response Schema (App -> `tests/reflex-cli.ts`)
+### Response Schema (App -> `../../tests/reflex-cli.ts`)
 - Success (`ls` or handled `do`):
   ```json
   {"status":"ok","focusedNode":{"name":"NotesList","state":{"notes":[],"isEmpty":true,"errorMessage":null},"actions":[{"name":"CreateNote","schema":null},{"name":"OpenNote","schema":{"noteId":"string"}},{"name":"DeleteNote","schema":{"noteId":"string"}}]}}
@@ -161,47 +161,33 @@ Implement a lightweight CLI entrypoint in the target runtime that:
   {"status":"error","error":"Unknown or invalid action 'Foo'"}
   ```
 
-> **Note on stdout noise:** `tests/reflex-cli.ts` ignores lines that do not start with `{` (`if (!trimmed.startsWith("{")) return;`), and forwards `stderr` to the parent process. Still, keep `stdout` clean of non-JSON output if possible.
+> **Note on stdout noise:** `../../tests/reflex-cli.ts` ignores lines that do not start with `{` and forwards `stderr` to the parent process. Still, keep `stdout` clean of non-JSON output if possible.
 
 ---
 
-## 5. Connecting & Running `tests/note-app.test.ts`
+## 5. Connecting & Running the Shared Suite
 
-`tests/note-app.test.ts` uses Node.js built-in test runner (`node:test`) and `tests/reflex-cli.ts` (`ReflexBridge`), spawning the headless bridge process **once** for the full integration suite (`before` / `after`).
+The canonical test source and bridge client live in the workspace-root `tests/`
+directory, not in this app's project. The shared client starts this KMP bridge
+when `REFLEX_TEST_TARGET=kmp`; all behavioral assertions stay in
+`../../tests/note-app.test.ts`.
 
-### Required Changes to Target Another Framework
-In `tests/note-app.test.ts`, only the spawn command (`BRIDGE_CMD` and `BRIDGE_ARGS`) needs to point to your new runtime's bridge entrypoint:
+### Build and Run from the Workspace Root
 
-```ts
-// Example: Node/TypeScript implementation
-const BRIDGE_CMD = "node";
-const BRIDGE_ARGS = ["dist/bridge.js"];
-
-// Example: Python implementation
-const BRIDGE_CMD = "python";
-const BRIDGE_ARGS = ["bridge/main.py"];
-
-// Example: Dart / Flutter headless core
-const BRIDGE_CMD = "dart";
-const BRIDGE_ARGS = ["run", "bin/bridge.dart"];
-
-// Example: Go / Rust compiled binary
-const BRIDGE_CMD = "./target/release/note-bridge";
-const BRIDGE_ARGS = [];
+```sh
+(cd ReflexArchKMP && ./kotlin build -m jvm-bridge)
+REFLEX_TEST_TARGET=kmp node --test tests/note-app.test.ts
 ```
 
-**Do NOT modify any of the 5 sequential integration steps or assertions in `tests/note-app.test.ts`:**
-1. `US1: launches on empty NotesList` — `ls()` returns `name: "NotesList"`, `isEmpty: true`, `notes: []`.
-2. `US2: creates, edits, saves a note, and returns to NotesList` — `CreateNote` → `UpdateTitle("Groceries")` (`hasUnsavedChanges: true`) → `UpdateBody("Milk, Eggs, Bread")` → `Save` returns to `NotesList` with 1 note (`title: "Groceries"`, `preview: "Milk, Eggs, Bread"`).
-3. `Edge Case: blocks saving completely empty note, and defaults empty title to 'Untitled' when body is non-empty` — `Save` on empty note stays on `NoteDetail` with truthy `errorMessage`; then `UpdateBody("Quick thought")` → `Save` returns to `NotesList` with 2 notes, newest `title: "Untitled"`.
-4. `US2: goBack discards unsaved changes` — `CreateNote` → `UpdateTitle("Draft")` → `goBack` returns to `NotesList` with `notes.length === 2` (`"Draft"` not saved).
-5. `US3 & US1: deletes notes from NoteDetail and from NotesList` — opens `"Untitled"` via `OpenNote`, deletes via `Delete` (`notes.length === 1`, `"Groceries"` remains); then deletes `"Groceries"` via `DeleteNote` (`isEmpty: true`, `notes: []`).
+In PowerShell, set `$env:REFLEX_TEST_TARGET = "kmp"` before running the Node
+command. All six shared scenarios must pass, with the zero-network guard active.
+For another runtime, add its launch mapping to the workspace-root
+`tests/reflex-cli.ts`; do not copy the behavioral test definitions.
 
-### Run Command
-```bash
-node tests/note-app.test.ts
-```
-All 5 tests must pass (`pass 5`, `fail 0`) with the zero-network guard (`globalThis.fetch` throws) active.
+The shared scenarios cover an empty list; note creation, save, reopen, and edit;
+ordered summaries and 80-character previews; empty-note validation and the
+`Untitled` default; missing-note handling; discarded drafts; and deletion from
+both screens, including the final note.
 
 ---
 

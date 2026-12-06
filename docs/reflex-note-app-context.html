@@ -261,7 +261,7 @@
     <h1>Reflex Note-Taking App — Cross-Framework Context</h1>
     <p class="subtitle">
       Human-readable reference explaining how to re-implement the 2-screen Note-Taking app in any framework
-      (React, Flutter, SwiftUI, Rust, Python, Go) and verify it with the exact same
+      (React, Flutter, SwiftUI, Rust, Python, Go) and verify it with the canonical workspace-root
       <code>tests/note-app.test.ts</code> suite.
     </p>
 
@@ -288,7 +288,7 @@
         </div>
         <div class="card">
           <strong>4. Universal TS CLI</strong>
-          <code>tests/reflex-cli.ts</code> drives any app over NDJSON using <code>ls</code> and <code>do</code>.
+          The workspace-root <code>tests/reflex-cli.ts</code> selects an app bridge and drives it over NDJSON using <code>ls</code> and <code>do</code>.
         </div>
       </div>
     </section>
@@ -462,35 +462,23 @@
     </section>
 
     <section id="testing">
-      <h2>6. Running the Exact Same Test Script (<code>tests/note-app.test.ts</code>)</h2>
+      <h2>6. Running the Shared Suite from the Workspace Root</h2>
       <p>
-        In <code>tests/note-app.test.ts</code>, update only <code>BRIDGE_CMD</code> and <code>BRIDGE_ARGS</code>
-        to launch your new framework's headless bridge binary/script:
+        The shared bridge client selects the KMP target with <code>REFLEX_TEST_TARGET=kmp</code>.
+        Run the suite from the workspace root; its behavioral assertions stay in one canonical file.
       </p>
-<pre>// Node / TypeScript
-const BRIDGE_CMD = "node";
-const BRIDGE_ARGS = ["dist/bridge.js"];
+<pre>(cd ReflexArchKMP &amp;&amp; ./kotlin build -m jvm-bridge)
+REFLEX_TEST_TARGET=kmp node --test tests/note-app.test.ts</pre>
+      <p>In PowerShell, set <code>$env:REFLEX_TEST_TARGET = "kmp"</code> before running Node.</p>
+      <p>For another runtime, add a launch mapping in the workspace-root <code>tests/reflex-cli.ts</code>; do not fork the behavioral test definitions.</p>
 
-// Python
-const BRIDGE_CMD = "python";
-const BRIDGE_ARGS = ["bridge/main.py"];
-
-// Dart / Flutter headless core
-const BRIDGE_CMD = "dart";
-const BRIDGE_ARGS = ["run", "bin/bridge.dart"];
-
-// Go / Rust compiled binary
-const BRIDGE_CMD = "./target/release/note-bridge";
-const BRIDGE_ARGS = [];</pre>
-
-      <p>Then run: <code>node tests/note-app.test.ts</code> (with the zero-network <code>fetch</code> guard active).</p>
-
-      <h3>5 Sequential Integration Test Steps (Single CLI Session)</h3>
+      <h3>Shared Behavioral Scenarios (Single CLI Session)</h3>
       <div class="test-item"><span class="test-check">✓</span><div><strong>US1:</strong> Launches on empty <code>NotesList</code> (<code>isEmpty: true</code>, <code>notes: []</code>).</div></div>
       <div class="test-item"><span class="test-check">✓</span><div><strong>US2:</strong> Creates, edits title/body, saves <code>"Groceries"</code>, and returns to <code>NotesList</code> (1 note).</div></div>
       <div class="test-item"><span class="test-check">✓</span><div><strong>Edge Case:</strong> Blocks saving a completely empty note (shows <code>errorMessage</code>) and defaults empty title to <code>"Untitled"</code> when body is non-empty (2 notes).</div></div>
+      <div class="test-item"><span class="test-check">✓</span><div><strong>US2:</strong> Opens and edits a saved note, verifies summary ordering and the 80-character preview limit, and reports a missing note.</div></div>
       <div class="test-item"><span class="test-check">✓</span><div><strong>US2:</strong> <code>goBack</code> discards unsaved <code>"Draft"</code> and returns to <code>NotesList</code> (still 2 notes).</div></div>
-      <div class="test-item"><span class="test-check">✓</span><div><strong>US3 &amp; US1:</strong> Deletes <code>"Untitled"</code> from <code>NoteDetail</code> (<code>Delete</code>, 1 note left) and deletes <code>"Groceries"</code> from <code>NotesList</code> (<code>DeleteNote</code>, back to <code>isEmpty: true</code>).</div></div>
+      <div class="test-item"><span class="test-check">✓</span><div><strong>US3 &amp; US1:</strong> Deletes from <code>NoteDetail</code> and <code>NotesList</code>, including the final note and missing-note deletion.</div></div>
     </section>
 
     <section id="ui-rules">
