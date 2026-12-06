@@ -12,6 +12,7 @@ import org.example.reflexarchkmp.core.introspection.IntrospectionAction
 import org.example.reflexarchkmp.core.introspection.IntrospectionNodeData
 import org.example.reflexarchkmp.core.model.Note
 import org.example.reflexarchkmp.core.repository.NoteRepository
+import org.example.reflexarchkmp.core.repository.NoteStorageException
 
 data class NoteSummary(
     val id: String,
@@ -52,29 +53,48 @@ class NotesListViewModel(
     }
 
     fun refresh() {
-        val loaded = repository.getAll()
-        state = update(state, NotesListMessage.NotesLoaded(loaded))
+        try {
+            val loaded = repository.getAll()
+            state = update(state, NotesListMessage.NotesLoaded(loaded))
+        } catch (exception: NoteStorageException) {
+            showStorageError(exception)
+        }
     }
 
     fun send(action: NotesListAction) {
         when (action) {
             NotesListAction.CreateNote -> onNavigateToCreate()
             is NotesListAction.OpenNote -> {
-                if (repository.getById(action.noteId) != null) {
-                    onNavigateToEdit(action.noteId)
-                } else {
-                    state = update(state, NotesListMessage.Error("Note not found: ${action.noteId}"))
+                try {
+                    if (repository.getById(action.noteId) != null) {
+                        onNavigateToEdit(action.noteId)
+                    } else {
+                        state = update(state, NotesListMessage.Error("Note not found: ${action.noteId}"))
+                    }
+                } catch (exception: NoteStorageException) {
+                    showStorageError(exception)
                 }
             }
             is NotesListAction.DeleteNote -> {
-                val deleted = repository.delete(action.noteId)
-                if (deleted) {
-                    state = update(state, NotesListMessage.NotesLoaded(repository.getAll()))
-                } else {
-                    state = update(state, NotesListMessage.Error("Note not found: ${action.noteId}"))
+                try {
+                    val deleted = repository.delete(action.noteId)
+                    if (deleted) {
+                        state = update(state, NotesListMessage.NotesLoaded(repository.getAll()))
+                    } else {
+                        state = update(state, NotesListMessage.Error("Note not found: ${action.noteId}"))
+                    }
+                } catch (exception: NoteStorageException) {
+                    showStorageError(exception)
                 }
             }
         }
+    }
+
+    private fun showStorageError(exception: NoteStorageException) {
+        state = update(
+            state,
+            NotesListMessage.Error(exception.message ?: "Unable to access saved notes."),
+        )
     }
 
     private fun update(current: NotesListState, message: NotesListMessage): NotesListState =

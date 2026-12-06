@@ -10,6 +10,7 @@ import org.example.reflexarchkmp.core.introspection.Introspectable
 import org.example.reflexarchkmp.core.introspection.IntrospectionAction
 import org.example.reflexarchkmp.core.introspection.IntrospectionNodeData
 import org.example.reflexarchkmp.core.repository.NoteRepository
+import org.example.reflexarchkmp.core.repository.NoteStorageException
 
 data class NoteDetailState(
     val noteId: String? = null,
@@ -31,6 +32,7 @@ sealed interface NoteDetailMessage {
     data class TitleChanged(val title: String) : NoteDetailMessage
     data class BodyChanged(val body: String) : NoteDetailMessage
     data class ValidationError(val message: String) : NoteDetailMessage
+    data class StorageError(val message: String) : NoteDetailMessage
 }
 
 class NoteDetailViewModel(
@@ -81,27 +83,47 @@ class NoteDetailViewModel(
                     return
                 }
                 val finalTitle = trimmedTitle.ifEmpty { "Untitled" }
-                val currentId = state.noteId
-                if (currentId == null) {
-                    repository.create(title = finalTitle, body = state.body)
-                } else {
-                    val existing = repository.getById(currentId)
-                    if (existing != null) {
-                        repository.save(existing.copy(title = finalTitle, body = state.body))
-                    } else {
+                try {
+                    val currentId = state.noteId
+                    if (currentId == null) {
                         repository.create(title = finalTitle, body = state.body)
+                    } else {
+                        val existing = repository.getById(currentId)
+                        if (existing != null) {
+                            repository.save(existing.copy(title = finalTitle, body = state.body))
+                        } else {
+                            repository.create(title = finalTitle, body = state.body)
+                        }
                     }
+                    onNavigateBack()
+                } catch (exception: NoteStorageException) {
+                    showStorageError(exception)
                 }
-                onNavigateBack()
             }
             NoteDetailAction.Delete -> {
                 val currentId = state.noteId
-                if (currentId != null) {
-                    repository.delete(currentId)
+                if (currentId == null) {
+                    onNavigateBack()
+                    return
                 }
-                onNavigateBack()
+                try {
+                    if (repository.delete(currentId)) {
+                        onNavigateBack()
+                    } else {
+                        state = update(state, NoteDetailMessage.ValidationError("Note not found: $currentId"))
+                    }
+                } catch (exception: NoteStorageException) {
+                    showStorageError(exception)
+                }
             }
         }
+    }
+
+    private fun showStorageError(exception: NoteStorageException) {
+        state = update(
+            state,
+            NoteDetailMessage.StorageError(exception.message ?: "Unable to access saved notes."),
+        )
     }
 
     private fun update(current: NoteDetailState, message: NoteDetailMessage): NoteDetailState =
@@ -117,6 +139,9 @@ class NoteDetailViewModel(
                 errorMessage = null,
             )
             is NoteDetailMessage.ValidationError -> current.copy(
+                errorMessage = message.message,
+            )
+            is NoteDetailMessage.StorageError -> current.copy(
                 errorMessage = message.message,
             )
         }

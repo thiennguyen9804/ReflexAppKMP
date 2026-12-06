@@ -9,3 +9,15 @@ captures
 !**/module.xcodeproj/project.xcworkspace/
 **/xcshareddata/WorkspaceSettings.xcsettings
 xcuserdata
+out/
+.gradle/
+.idea/
+.vscode/
+*.class
+*.jar
+*.log
+.env*
+*.tmp
+*.swp
+node_modules/
+dist/

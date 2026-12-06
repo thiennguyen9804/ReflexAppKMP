@@ -2,4 +2,5 @@ modules:
   - androidApp
   - core
   - jvm-bridge
+  - persistence
   - shared

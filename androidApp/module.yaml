@@ -1,7 +1,10 @@
 product: android/app
 
 dependencies:
+  - //core
+  - //persistence
   - //shared
+  - $libs.okio
   - $libs.androidx.activity.compose
   - $compose.preview
   - $compose.uiTooling

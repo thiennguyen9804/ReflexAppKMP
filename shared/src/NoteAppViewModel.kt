@@ -7,16 +7,15 @@ import androidx.lifecycle.ViewModel
 import kotlinx.serialization.json.JsonObject
 import org.example.reflexarchkmp.core.introspection.IntrospectionNodeData
 import org.example.reflexarchkmp.core.navigation.AppNavigator
-import org.example.reflexarchkmp.core.repository.InMemoryNoteRepository
+import org.example.reflexarchkmp.core.repository.NoteRepository
 import org.example.reflexarchkmp.ui.NoteDetailUiState
 import org.example.reflexarchkmp.ui.NotesListUiState
 
 /**
- * Activity-scoped ViewModel that retains the headless [InMemoryNoteRepository]
- * and [AppNavigator] across Android configuration changes.
+ * Activity-scoped ViewModel that retains the injected repository and [AppNavigator]
+ * across Android configuration changes.
  */
-class NoteAppViewModel : ViewModel() {
-    private val repository = InMemoryNoteRepository()
+class NoteAppViewModel(repository: NoteRepository) : ViewModel() {
     private val navigator = AppNavigator(repository)
 
     private var version by mutableIntStateOf(0)
